@@ -1221,55 +1221,6 @@
         .mm-card li { margin-bottom: 4px; }
         .mm-empty { text-align: center; padding: 3rem; color: #888; font-size: 1rem; }
 
-        /* ===== THANKSGIVING START ===== */
-        body {
-            background: linear-gradient(135deg, #fff3e0, #ffe0b2 55%, #ffcc80) !important;
-            color: #5d4037;
-        }
-        h1 { color: #bf360c !important; }
-        .thanks-banner {
-            max-width: 900px;
-            margin: 0 auto 16px;
-            padding: 10px 16px;
-            text-align: center;
-            font-weight: 700;
-            font-size: 1.05rem;
-            color: #fff;
-            background: linear-gradient(90deg, #bf360c, #e65100, #f9a825, #e65100, #bf360c);
-            border-radius: 12px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
-        }
-        .page-nav { box-shadow: 0 2px 8px rgba(93,64,55,0.3); }
-        .page-tab { background: #ffcc80 !important; color: #6d2c00 !important; }
-        .page-tab:not(:last-child) { border-right: 2px solid #fff3e0 !important; }
-        .page-tab.active { background: #bf360c !important; color: #fff !important; }
-        .page-tab:hover:not(.active) { background: #ffa726 !important; }
-        .dropdown-menu button:hover { background: #fff3e0 !important; }
-        .dropdown-menu button.active { background: #bf360c !important; color: #fff !important; }
-        .add-btn { background: #bf360c !important; }
-        .toolbar button { color: #bf360c !important; border-color: #bf360c !important; }
-        .toolbar button:hover { background: #fff3e0 !important; }
-        .card { border-top: 4px solid #e65100; }
-        .mm-date { color: #bf360c !important; }
-
-        .thanks-leaf {
-            position: fixed;
-            top: -50px;
-            z-index: 5;
-            pointer-events: none;
-            user-select: none;
-            animation-name: thanksFall;
-            animation-timing-function: linear;
-            animation-iteration-count: infinite;
-        }
-        @keyframes thanksFall {
-            0%   { transform: translateY(-50px) translateX(0) rotate(0deg); opacity: 0; }
-            10%  { opacity: 0.9; }
-            90%  { opacity: 0.9; }
-            100% { transform: translateY(105vh) translateX(60px) rotate(360deg); opacity: 0; }
-        }
-        @media (prefers-reduced-motion: reduce) { .thanks-leaf { display: none; } }
-        /* ===== THANKSGIVING END ===== */
     </style>
 
 </head>
@@ -1277,14 +1228,10 @@
 
     <div style="display:flex; align-items:center; justify-content:center; gap:18px; margin-bottom:20px;">
         <img src="SeedSaverLogo.jpg" alt="Seed Savers Committee" style="height:90px; width:auto; border-radius:8px;">
-        <h1 style="margin:0;">🌱 Seed Savers Group <!-- THANKSGIVING -->🦃<!-- /THANKSGIVING --></h1>
+        <h1 style="margin:0;">🌱 Seed Savers Group</h1>
         <img src="SeedSaverLogo.jpg" alt="Seed Savers Committee" style="height:90px; width:auto; border-radius:8px;">
     </div>
 
-
-    <!-- THANKSGIVING START -->
-    <div class="thanks-banner">🍂 Happy Thanksgiving from the Seed Savers Group! 🍁 Grateful for our gardens, our seeds, and our friends 🎃🌽</div>
-    <!-- THANKSGIVING END -->
 
     <!-- Page Navigation Tabs -->
     <div class="page-nav">
@@ -5450,22 +5397,5 @@
     </script>
 
 
-    <!-- THANKSGIVING START -->
-    <script>
-    (function () {
-        var icons = ['🍂','🍁','🍂','🌽','🍁','🦃','🍎','🥧'];
-        for (var i = 0; i < 16; i++) {
-            var el = document.createElement('div');
-            el.className = 'thanks-leaf';
-            el.textContent = icons[i % icons.length];
-            el.style.left = (Math.random() * 96) + 'vw';
-            el.style.fontSize = (18 + Math.random() * 16) + 'px';
-            el.style.animationDuration = (9 + Math.random() * 9) + 's';
-            el.style.animationDelay = (-Math.random() * 15) + 's';
-            document.body.appendChild(el);
-        }
-    })();
-    </script>
-    <!-- THANKSGIVING END -->
 </body>
 </html>
