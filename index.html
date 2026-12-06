@@ -5004,8 +5004,22 @@
         };
 
         // ── accept / dismiss (editors) ──
+        // Private access code check for accepting edits. Only a scrambled (SHA-256)
+        // version of the code is stored here, so the code itself is not readable in the page source.
+        const PD_ACCEPT_CODE_HASH = '73a2af8864fc500fa49048bf3003776c19938f360e56bd03663866fb3087884a';
+        async function pdCheckAcceptCode(entered) {
+            const bytes = new TextEncoder().encode((entered || '').trim());
+            const buf = await crypto.subtle.digest('SHA-256', bytes);
+            const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+            return hex === PD_ACCEPT_CODE_HASH;
+        }
         window.acceptPdSuggestion = async function(id, sid) {
             const d = packetDrafts.find(x => x.id === id); if (!d) return;
+            const entered = prompt('Enter the private code to accept this edit:');
+            if (entered === null) return;
+            let ok = false;
+            try { ok = await pdCheckAcceptCode(entered); } catch (e) { alert('Could not check the code: ' + e.message); return; }
+            if (!ok) { alert('Incorrect code. The edit was not accepted.'); return; }
             const x = (d.suggestions || []).find(y => y.id === sid); if (!x) return;
             const fields = { ...(d.fields || {}), [x.key]: x.suggested };
             try {
