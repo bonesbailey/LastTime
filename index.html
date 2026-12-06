@@ -4515,9 +4515,12 @@
         // The fields a draft shows, in order, as [key, label]
         function pdFieldList(d) {
             const f = (d && d.fields) || {};
-            const keys = (d && Array.isArray(d.order) && d.order.length) ? d.order.slice() : PD_FIELDS.map(x => x[0]);
+            const hasOrder = !!(d && Array.isArray(d.order) && d.order.length);
+            const keys = hasOrder ? d.order.slice() : PD_FIELDS.map(x => x[0]);
             Object.keys(f).forEach(k => { if (!keys.includes(k)) keys.push(k); });
-            return keys.filter(k => f[k]).map(k => [k, pdLabel(d, k)]);
+            // Drafts saved with a field order keep every row (even blank ones, such as a
+            // newly added row) so they can still be edited; older drafts hide blank rows.
+            return keys.filter(k => hasOrder ? (k in f) : f[k]).map(k => [k, pdLabel(d, k)]);
         }
 
         // ── Word macro form (.docm) support ──
@@ -4575,14 +4578,36 @@
             });
         }
         // edits: [{row, value}] — returns the new document.xml text
-        function pdPatchDocmXml(xml, edits) {
+        function pdPatchDocmXml(xml, edits, extras) {
             const d = new DOMParser().parseFromString(xml, 'application/xml');
             const tbl = pdFirstTable(d); if (!tbl) throw new Error('The Word form has no table.');
             const trs = pdKids(tbl, 'tr');
+            const mapped = new Set();
             edits.forEach(e => {
                 const tr = trs[e.row]; if (!tr) return;
                 const tcs = pdKids(tr, 'tc'); if (tcs.length < 2) return;
                 pdSetCell(d, tcs[1], e.value);
+                mapped.add(e.row);
+            });
+            // Fields that were not matched to a Word row (e.g. a row added later, like "insert"):
+            // use an unclaimed row with the same title if there is one, otherwise add a new
+            // row at the END of the table so the rows the macros read by position don't move.
+            (extras || []).forEach(x => {
+                const idx = trs.findIndex((tr, i) => {
+                    if (mapped.has(i)) return false;
+                    const tcs = pdKids(tr, 'tc');
+                    return tcs.length >= 2 && pdNorm(pdCellText(tcs[0])) === pdNorm(x.label);
+                });
+                if (idx >= 0) { pdSetCell(d, pdKids(trs[idx], 'tc')[1], x.value); mapped.add(idx); return; }
+                const last = trs[trs.length - 1]; if (!last) return;
+                const clone = last.cloneNode(true);
+                ['bookmarkStart', 'bookmarkEnd'].forEach(n =>
+                    Array.from(clone.getElementsByTagNameNS(PD_W, n)).forEach(b => b.parentNode.removeChild(b)));
+                const tcs = pdKids(clone, 'tc'); if (tcs.length < 2) return;
+                pdSetCell(d, tcs[0], x.label + ':');
+                pdSetCell(d, tcs[1], x.value);
+                last.parentNode.insertBefore(clone, last.nextSibling);
+                trs.push(clone);
             });
             return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' + new XMLSerializer().serializeToString(d.documentElement);
         }
@@ -4644,7 +4669,7 @@
                 const sugg = d.suggestions || [];
                 const rows = pdFieldList(d).map(([k, l]) =>
                     `<div class="pd-lbl">${escapeHtml(l)}:<br><button class="fl-link-btn" style="font-size:0.72rem; padding:1px 6px;" onclick="openPdSuggest('${id}','${k}')">✏️ Suggest</button></div>
-                     <div class="pd-val">${escapeHtml(f[k])}</div>`).join('');
+                     <div class="pd-val">${f[k] ? escapeHtml(f[k]) : '<span style="color:#888; font-style:italic;">(blank — press ✏️ Suggest to add text)</span>'}</div>`).join('');
                 const suggHtml = sugg.length ? `<h3 style="margin:16px 0 0; color:#6d4c00;">Suggested Edits (${sugg.length})</h3>` + sugg.map(x => { const dh = pdDiffHtml(x.original || '', x.suggested || ''); return `
                     <div class="pd-sugg">
                         <div class="pd-sugg-head">${escapeHtml(x.label || '')} — suggested by ${escapeHtml(x.by || 'Anonymous')}${x.date ? ' on ' + escapeHtml(x.date) : ''}</div>
@@ -4825,7 +4850,9 @@
                     const zip = await JSZip.loadAsync(await resp.arrayBuffer());
                     const xml = await zip.file('word/document.xml').async('string');
                     const edits = Object.keys(d.docmMap).map(k => ({ row: d.docmMap[k], value: f[k] || '' }));
-                    zip.file('word/document.xml', pdPatchDocmXml(xml, edits), { createFolders: false });
+                    const extras = pdFieldList(d).filter(([k]) => d.docmMap[k] == null && (f[k] || '').trim())
+                        .map(([k, l]) => ({ label: l, value: f[k] }));
+                    zip.file('word/document.xml', pdPatchDocmXml(xml, edits, extras), { createFolders: false });
                     const blob = await zip.generateAsync({ type: 'blob', mimeType: PD_DOCM_MIME, compression: 'DEFLATE' });
                     const a = document.createElement('a');
                     a.href = URL.createObjectURL(blob);
@@ -4842,7 +4869,7 @@
             const rows = pdFieldList(d).map(([k, l]) =>
                 '<w:tr><w:trPr><w:cantSplit/></w:trPr>' +
                 cell(2700, para(l, true), true) +
-                cell(6660, String(f[k]).split(/\r?\n/).map(ln => para(ln, false)).join(''), false) +
+                cell(6660, String(f[k] || '').split(/\r?\n/).map(ln => para(ln, false)).join(''), false) +
                 '</w:tr>').join('');
             const paras = '<w:tbl><w:tblPr><w:tblW w:w="9360" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="2700"/><w:gridCol w:w="6660"/></w:tblGrid>' + rows + '</w:tbl><w:p/>';
             const zip = new JSZip();
@@ -4906,7 +4933,7 @@
                 const hadDocm = !!pdDocm || (old && old.docmPath && Object.keys(docmMap).length);
                 pdDocm = null;
                 window.closePdModal();
-                if (hadDocm && unmapped) alert('Note: fields you added by hand are not part of the Word form, so they will not appear in the downloaded .docm (the macros need the original table rows).');
+                if (hadDocm && unmapped) alert('Note: fields you added by hand will be added as new rows at the end of the table in the downloaded .docm (the original rows the macros read are not moved).');
             } catch (e) { alert('Save failed: ' + e.message); }
             finally { saveBtn.disabled = false; saveBtn.textContent = 'Save'; }
         };
