@@ -2012,6 +2012,7 @@
             <div class="pd-mini" style="margin-bottom:6px;">Only the titles found in your file or pasted text appear below — you can retitle, remove, or add fields.</div>
             <div id="pdFormFields"></div>
             <button type="button" class="fl-link-btn" onclick="pdAddRow()" style="margin-bottom:6px;">+ Add Field</button>
+            <div id="pdLimitInfo" style="border:1px solid #c5e1a5; background:#f1f8e9; border-radius:6px; padding:6px 10px; margin:6px 0; font-size:0.85rem;"></div>
             <div class="modal-actions">
                 <button class="save-btn"   onclick="savePdDraft()">Save</button>
                 <button class="cancel-btn" onclick="closePdModal()">Cancel</button>
@@ -2032,6 +2033,7 @@
             <textarea id="pdSugText" style="height:170px;" oninput="pdSuggestLive()"></textarea>
             <div class="pd-mini">Your edit with the changes marked: <mark class="pd-ins">green</mark> = new text, <span class="pd-caret cut">✂</span> = text removed here</div>
             <div class="pd-scroll" id="pdSugPreview" style="max-height:170px;"></div>
+            <div id="pdSugLimit" style="border:1px solid #c5e1a5; background:#f1f8e9; border-radius:6px; padding:6px 10px; margin:8px 0; font-size:0.85rem; display:none;"></div>
             <label>Your name</label>
             <input type="text" id="pdSugName" placeholder="Your name">
             <label>Note / reason (optional)</label>
@@ -4622,21 +4624,67 @@
             pdFillFormFromParsed(rows.map(r => ({ label: r.label, value: r.value, docmRow: r.row })));
         }
 
+        // ── Text-length limits (the most text the Word template can hold) ──
+        // Based on EntryForm7YellowBells.docm: the three long fields together, and the
+        // other fields together. A field titled "insert" is not read by the macros, so it is not counted.
+        const PD_LIMIT_LONG = 1201, PD_LIMIT_SHORT = 229;
+        const PD_LONG_NORM = ['plantdetails', 'seedcareindoor', 'seedcareoutdoor', 'naturalseedcare'];
+        const PD_LONG_KEYS = ['plantDetails', 'seedCareIndoor', 'naturalSeedCare'];
+        function pdGroupOf(label, key) {
+            const n = pdNorm(label);
+            if (n === 'insert') return null;
+            return (PD_LONG_NORM.includes(n) || PD_LONG_KEYS.includes(key)) ? 'long' : 'short';
+        }
+        // items: [{label, key, value}] → {long, short} character totals
+        function pdTotals(items) {
+            const t = { long: 0, short: 0 };
+            items.forEach(r => { const g = pdGroupOf(r.label, r.key); if (g) t[g] += String(r.value || '').trim().length; });
+            return t;
+        }
+        function pdLimitProblems(t) {
+            const out = [];
+            if (t.long > PD_LIMIT_LONG) out.push(`The three long fields (Plant Details and the two Seed Care fields) together are ${t.long.toLocaleString()} characters. The most the template holds is ${PD_LIMIT_LONG.toLocaleString()}. Please delete ${(t.long - PD_LIMIT_LONG).toLocaleString()} characters.`);
+            if (t.short > PD_LIMIT_SHORT) out.push(`The other fields together are ${t.short.toLocaleString()} characters. The most the template holds is ${PD_LIMIT_SHORT.toLocaleString()}. Please delete ${(t.short - PD_LIMIT_SHORT).toLocaleString()} characters.`);
+            return out;
+        }
+        // Small counter box; `only` limits it to one group ('long' or 'short')
+        function pdLimitHtml(t, only) {
+            const row = (name, used, max) => {
+                const over = used > max;
+                return `<div style="color:${over ? '#b71c1c' : '#1b5e20'}; font-weight:${over ? '700' : '400'};">${name}: ${used.toLocaleString()} of ${max.toLocaleString()} characters${over ? ` — <b>${(used - max).toLocaleString()} too many. Please delete some text.</b>` : ` (${(max - used).toLocaleString()} left)`}</div>`;
+            };
+            let h = '';
+            if (only !== 'short') h += row('Plant Details + Seed Care fields', t.long, PD_LIMIT_LONG);
+            if (only !== 'long') h += row('All other fields', t.short, PD_LIMIT_SHORT);
+            return h;
+        }
+        function pdFormItems() { return pdFormList.map(r => ({ label: r.label, key: r.key, value: r.value })); }
+        window.pdUpdateFormLimit = function() {
+            const box = document.getElementById('pdLimitInfo'); if (!box) return;
+            pdSyncForm();
+            const t = pdTotals(pdFormItems());
+            const bad = pdLimitProblems(t).length > 0;
+            box.style.background = bad ? '#ffebee' : '#f1f8e9';
+            box.style.borderColor = bad ? '#e57373' : '#c5e1a5';
+            box.innerHTML = '<div class="pd-mini" style="margin:0 0 3px;">Text allowed on the Word template:</div>' + pdLimitHtml(t);
+        };
+
         function pdRenderForm() {
             const wrap = document.getElementById('pdFormFields');
-            if (!pdFormList.length) { wrap.innerHTML = '<p class="fl-empty">No fields yet — upload a file or paste text above, or press “+ Add Field”.</p>'; return; }
+            if (!pdFormList.length) { wrap.innerHTML = '<p class="fl-empty">No fields yet — upload a file or paste text above, or press “+ Add Field”.</p>'; pdUpdateFormLimit(); return; }
             wrap.innerHTML = pdFormList.map((r, i) => `
                 <div style="margin-bottom:10px;">
                     <div style="display:flex; gap:6px; align-items:center; margin-bottom:3px;">
-                        <input type="text" id="pdl_${i}" placeholder="Field title" style="flex:1; font-weight:700; color:#1b5e20;">
+                        <input type="text" id="pdl_${i}" placeholder="Field title" oninput="pdUpdateFormLimit()" style="flex:1; font-weight:700; color:#1b5e20;">
                         <button type="button" class="fl-link-btn" title="Remove this field" onclick="pdRemoveRow(${i})">✕</button>
                     </div>
-                    ${r.type === 'area' ? `<textarea id="pdf_${i}" style="height:130px;"></textarea>` : `<input type="text" id="pdf_${i}">`}
+                    ${r.type === 'area' ? `<textarea id="pdf_${i}" oninput="pdUpdateFormLimit()" style="height:130px;"></textarea>` : `<input type="text" id="pdf_${i}" oninput="pdUpdateFormLimit()">`}
                 </div>`).join('');
             pdFormList.forEach((r, i) => {
                 document.getElementById('pdl_' + i).value = r.label || '';
                 document.getElementById('pdf_' + i).value = r.value || '';
             });
+            pdUpdateFormLimit();
         }
         function pdSyncForm() {
             pdFormList.forEach((r, i) => {
@@ -4907,6 +4955,8 @@
                 if (!firstValue && value) firstValue = value;
             }
             if (!firstValue) { alert('Please fill in at least one field.'); return; }
+            const limitProblems = pdLimitProblems(pdTotals(pdFormList.map(r => ({ label: r.label, key: r.key, value: r.value }))));
+            if (limitProblems.length) { alert('This packet has too much text for the Word template, so it was not saved.\n\n' + limitProblems.join('\n\n')); return; }
             const title = fields.plantName || firstValue.split(/\r?\n/)[0].slice(0, 80);
             const old = editingPdId ? packetDrafts.find(x => x.id === editingPdId) : null;
             const saveBtn = document.querySelector('#pdModal .save-btn');
@@ -4979,6 +5029,25 @@
             else { const dh = pdDiffHtml(orig, txt); box.innerHTML = dh.o; pv.innerHTML = dh.n; }
             box.scrollTop = st;
             pv.scrollTop = pst;
+            window.pdSuggestLimitCheck();
+        };
+        // Text totals for this draft if the suggested text replaced the selected field
+        function pdSuggestTotals(d, key, text) {
+            const items = pdFieldList(d).map(([k, l]) => ({ label: l, key: k, value: k === key ? text : ((d.fields || {})[k] || '') }));
+            return { totals: pdTotals(items), group: pdGroupOf(pdLabel(d, key), key) };
+        }
+        window.pdSuggestLimitCheck = function() {
+            const d = packetDrafts.find(x => x.id === pdSuggestId); if (!d) return true;
+            const key = document.getElementById('pdSugField').value;
+            const box = document.getElementById('pdSugLimit');
+            const r = pdSuggestTotals(d, key, document.getElementById('pdSugText').value.trim());
+            if (!r.group) { box.style.display = 'none'; return true; }
+            const over = r.totals[r.group] > (r.group === 'long' ? PD_LIMIT_LONG : PD_LIMIT_SHORT);
+            box.style.display = 'block';
+            box.style.background = over ? '#ffebee' : '#f1f8e9';
+            box.style.borderColor = over ? '#e57373' : '#c5e1a5';
+            box.innerHTML = '<div class="pd-mini" style="margin:0 0 3px;">Text allowed on the Word template:</div>' + pdLimitHtml(r.totals, r.group);
+            return !over;
         };
         window.closePdSuggestModal = function() { document.getElementById('pdSuggestModal').style.display = 'none'; };
 
@@ -4990,6 +5059,11 @@
             const by = document.getElementById('pdSugName').value.trim();
             if (!by) { alert('Please enter your name.'); return; }
             if (!suggested || suggested === original.trim()) { alert('Please change the text to show your recommended edit.'); return; }
+            const sr = pdSuggestTotals(d, key, suggested);
+            if (sr.group) {
+                const probs = pdLimitProblems(sr.totals).filter(m => sr.group === 'long' ? /three long fields/.test(m) : /other fields/.test(m));
+                if (probs.length) { alert('Your edit makes the packet too long for the Word template, so it was not sent.\n\n' + probs.join('\n\n') + '\n\nPlease delete some text and try again.'); return; }
+            }
             try { localStorage.setItem('pdReviewerName', by); } catch (e) {}
             const label = pdLabel(d, key);
             const sugg = { id: 's' + Date.now() + Math.random().toString(36).slice(2, 6), key, label, original, suggested,
@@ -5015,6 +5089,12 @@
         }
         window.acceptPdSuggestion = async function(id, sid) {
             const d = packetDrafts.find(x => x.id === id); if (!d) return;
+            const sx = (d.suggestions || []).find(y => y.id === sid);
+            if (sx) {
+                const sr = pdSuggestTotals(d, sx.key, String(sx.suggested || '').trim());
+                const probs = sr.group ? pdLimitProblems(sr.totals).filter(m => sr.group === 'long' ? /three long fields/.test(m) : /other fields/.test(m)) : [];
+                if (probs.length) { alert('This edit cannot be accepted because the packet would be too long for the Word template.\n\n' + probs.join('\n\n') + '\n\nPlease dismiss it, or ask the person to shorten it.'); return; }
+            }
             const entered = prompt('Enter the private code to accept this edit:');
             if (entered === null) return;
             let ok = false;
