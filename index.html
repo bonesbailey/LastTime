@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>🌱   Seed Savers Group</title>
+    <title>🎄 Seed Savers Group</title>
     <style>
         body {
             font-family: system-ui, sans-serif;
@@ -1221,14 +1221,93 @@
         .mm-card li { margin-bottom: 4px; }
         .mm-empty { text-align: center; padding: 3rem; color: #888; font-size: 1rem; }
 
+        /* ══════════ 🎄 CHRISTMAS THEME (remove this block to go back to normal) ══════════ */
+        body {
+            background: linear-gradient(180deg, #fffdf7 0%, #f3f8f1 55%, #e3efe1 100%) !important;
+            color: #1b5e20;
+            padding-top: 34px;
+        }
+        /* candy-cane stripe across the very top */
+        body::before {
+            content: "";
+            position: fixed; top: 0; left: 0; right: 0; height: 12px; z-index: 900;
+            background: repeating-linear-gradient(135deg, #c62828 0 12px, #ffffff 12px 24px);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+        }
+        h1 {
+            color: #b71c1c !important;
+            text-shadow: 2px 2px 0 #fff, 3px 3px 6px rgba(27,94,32,0.35);
+            letter-spacing: 0.02em;
+        }
+        /* string of twinkling lights */
+        .xmas-lights {
+            position: fixed; top: 12px; left: 0; right: 0; height: 22px; z-index: 899;
+            display: flex; justify-content: space-around; pointer-events: none; overflow: hidden;
+        }
+        .xmas-lights span {
+            width: 10px; height: 14px; border-radius: 50% 50% 45% 45%; margin-top: 4px; position: relative;
+            animation: xmasTwinkle 1.8s ease-in-out infinite;
+        }
+        .xmas-lights span::before {
+            content: ""; position: absolute; top: -5px; left: 2px; width: 6px; height: 6px; background: #37474f; border-radius: 2px;
+        }
+        .xmas-lights span:nth-child(4n+1) { background: #e53935; box-shadow: 0 0 8px 2px rgba(229,57,53,0.7); }
+        .xmas-lights span:nth-child(4n+2) { background: #43a047; box-shadow: 0 0 8px 2px rgba(67,160,71,0.7); animation-delay: .4s; }
+        .xmas-lights span:nth-child(4n+3) { background: #fdd835; box-shadow: 0 0 8px 2px rgba(253,216,53,0.8); animation-delay: .8s; }
+        .xmas-lights span:nth-child(4n)   { background: #fff;    box-shadow: 0 0 8px 2px rgba(255,255,255,0.9), 0 0 3px 1px #90caf9; animation-delay: 1.2s; }
+        @keyframes xmasTwinkle { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
+
+        /* tabs: alternating red and green with a gold "active" tab */
+        .page-nav { box-shadow: 0 3px 10px rgba(0,0,0,0.25); border: 2px solid #fff; }
+        .page-nav > .page-tab:nth-child(odd),
+        .page-nav > .page-tab-dropdown:nth-child(odd) .page-tab,
+        .page-nav > .page-tab-dropdown:nth-child(odd) .dropdown-caret { background: #c62828; color: #fff; }
+        .page-nav > .page-tab:nth-child(even),
+        .page-nav > .page-tab-dropdown:nth-child(even) .page-tab,
+        .page-nav > .page-tab-dropdown:nth-child(even) .dropdown-caret { background: #2e7d32; color: #fff; }
+        .page-tab:not(:last-child), .dropdown-caret { border-right: 2px solid #fff !important; }
+        .page-tab:hover:not(.active), .dropdown-caret:hover { filter: brightness(1.18); }
+        .page-nav .page-tab.active, .page-nav .dropdown-caret.active {
+            background: #fbc02d !important; color: #1b5e20 !important;
+            box-shadow: inset 0 -4px 0 #b71c1c;
+        }
+        .dropdown-menu button { color: #1b5e20; border-bottom: 1px solid #ffcdd2; }
+        .dropdown-menu button:hover { background: #ffebee; }
+        .dropdown-menu button.active { background: #c62828; color: #fff; }
+
+        /* buttons and headings */
+        .add-btn, .seed-add-btn, .save-btn { background: #c62828 !important; box-shadow: 0 2px 0 #8e0000; }
+        .add-btn:hover, .seed-add-btn:hover, .save-btn:hover { background: #e53935 !important; }
+        .total-badge { background: #2e7d32 !important; border: 2px solid #fbc02d; }
+        .inv-table th { background: #b71c1c !important; }
+        .seed-page-header h2 { color: #b71c1c !important; }
+        .toolbar button { border-color: #c62828; color: #b71c1c; }
+        .toolbar button:hover { background: #ffebee; }
+
+        /* snow canvas + snow toggle */
+        #xmasSnow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+        #xmasSnowToggle {
+            position: fixed; right: 12px; bottom: 12px; z-index: 901; width: 42px; height: 42px;
+            border-radius: 50%; border: 2px solid #fff; background: #c62828; color: #fff; font-size: 1.2rem;
+            cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+        }
+        #xmasSnowToggle.off { background: #78909c; }
+        @media (prefers-reduced-motion: reduce) { .xmas-lights span { animation: none; } }
+        /* ══════════ end Christmas theme ══════════ */
+
     </style>
 
 </head>
 <body>
 
+    <!-- 🎄 Christmas decorations -->
+    <div class="xmas-lights" id="xmasLights" aria-hidden="true"></div>
+    <canvas id="xmasSnow" aria-hidden="true"></canvas>
+    <button id="xmasSnowToggle" title="Turn snow on/off" aria-label="Turn snow on or off">❄️</button>
+
     <div style="display:flex; align-items:center; justify-content:center; gap:18px; margin-bottom:20px;">
         <img src="SeedSaverLogo.jpg" alt="Seed Savers Committee" style="height:90px; width:auto; border-radius:8px;">
-        <h1 style="margin:0;">🌱 Seed Savers Group</h1>
+        <h1 style="margin:0;">🎄 Seed Savers Group — Merry Christmas! 🎅</h1>
         <img src="SeedSaverLogo.jpg" alt="Seed Savers Committee" style="height:90px; width:auto; border-radius:8px;">
     </div>
 
@@ -5517,6 +5596,52 @@
         if (hasEditAccess) unlockEditing();
     </script>
 
+
+    <!-- 🎄 Christmas theme script (remove along with the Christmas CSS block to go back to normal) -->
+    <script>
+    (function () {
+        // lights
+        var lights = document.getElementById('xmasLights');
+        if (lights) { for (var i = 0; i < 40; i++) lights.appendChild(document.createElement('span')); }
+
+        // snow
+        var cv = document.getElementById('xmasSnow'), btn = document.getElementById('xmasSnowToggle');
+        if (!cv || !btn) return;
+        var ctx = cv.getContext('2d'), flakes = [], raf = null, W = 0, H = 0;
+        var on = true;
+        try { if (localStorage.getItem('xmasSnow') === 'off') on = false; } catch (e) {}
+        if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) on = false;
+
+        function size() { W = cv.width = window.innerWidth; H = cv.height = window.innerHeight; }
+        function make(top) {
+            return { x: Math.random() * W, y: top ? -10 : Math.random() * H, r: 1.5 + Math.random() * 3,
+                     v: 0.6 + Math.random() * 1.4, d: Math.random() * Math.PI * 2 };
+        }
+        function init() { size(); flakes = []; var n = Math.min(90, Math.floor(W / 14)); for (var i = 0; i < n; i++) flakes.push(make(false)); }
+        function draw() {
+            ctx.clearRect(0, 0, W, H);
+            ctx.fillStyle = 'rgba(255,255,255,0.95)';
+            ctx.strokeStyle = 'rgba(120,150,180,0.35)';
+            ctx.lineWidth = 0.6;
+            for (var i = 0; i < flakes.length; i++) {
+                var f = flakes[i];
+                f.d += 0.015; f.y += f.v; f.x += Math.sin(f.d) * 0.6;
+                if (f.y > H + 10) flakes[i] = make(true);
+                ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill(); ctx.stroke();
+            }
+            raf = requestAnimationFrame(draw);
+        }
+        function start() { if (!raf) { init(); draw(); } btn.classList.remove('off'); cv.style.display = 'block'; }
+        function stop() { if (raf) cancelAnimationFrame(raf); raf = null; ctx.clearRect(0, 0, W, H); cv.style.display = 'none'; btn.classList.add('off'); }
+        btn.addEventListener('click', function () {
+            on = !on;
+            try { localStorage.setItem('xmasSnow', on ? 'on' : 'off'); } catch (e) {}
+            on ? start() : stop();
+        });
+        window.addEventListener('resize', function () { if (on) init(); });
+        on ? start() : stop();
+    })();
+    </script>
 
 </body>
 </html>
