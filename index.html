@@ -921,6 +921,13 @@
         .notes-editor[contenteditable="false"] { background: #f9f9f9; }
         .copy-btn { background: #1565c0; color: white; padding: 12px 20px; border: none; border-radius: 8px; cursor: pointer; font-size: 1rem; }
 
+        /* ── Greenhouse pages ── */
+        #greenhousePage { display: none; max-width: 1400px; margin: 0 auto; }
+        #propagationPage { display: none; max-width: 1100px; margin: 0 auto; }
+        .prop-table { min-width: 820px; }
+        .prop-table th { white-space: normal; line-height: 1.2; }
+        .prop-table td.prop-comments { white-space: pre-wrap; word-break: break-word; text-align: left; }
+
         /* ── Garden Beds page ── */
         #gardenBedsPage { display: none; max-width: 1400px; margin: 0 auto; }
 
@@ -1257,6 +1264,13 @@
             </div>
         </div>
         <button class="page-tab"        id="tabGardenBeds" onclick="showPage('gardenBeds')">🪴 Garden<br>Beds</button>
+        <div class="page-tab-dropdown" id="greenhouseDropdownWrap">
+            <button class="page-tab" id="tabGreenhouse" onclick="showPage('greenhouse')">🏠<br>Greenhouse</button>
+            <button class="dropdown-caret" id="greenhouseCaret" onclick="toggleGreenhouseDropdown(event)">▾</button>
+            <div class="dropdown-menu" id="greenhouseDropdownMenu">
+                <button id="propMenuItem" onclick="showPage('propagation')">🌱 Seed Propagation Tracking</button>
+            </div>
+        </div>
         <button class="page-tab"        id="tabHomeGarden" onclick="showPage('homeGarden')">🏡 What's In Your<br>Garden?</button>
         <button class="page-tab"        id="tabEvents"     onclick="showPage('events')">🎉<br>Events</button>
         <button class="page-tab"        id="tabResearch"   onclick="showPage('research')">🔬 Research and<br>Misc. Information</button>
@@ -1510,6 +1524,35 @@
         </div>
         <div class="gb-grid" id="gbGrid">
             <p class="gb-empty">Loading garden beds…</p>
+        </div>
+    </div>
+
+    <!-- ══ GREENHOUSE PAGE ══ -->
+    <div id="greenhousePage">
+        <div class="seed-page-header">
+            <h2>🏠 Greenhouse</h2>
+            <button class="seed-add-btn" id="ghAddBtn" onclick="showGreenhouseForm()">+ Add Photo</button>
+        </div>
+        <div class="gb-grid" id="ghGrid"><p class="gb-empty">Loading greenhouse photos…</p></div>
+    </div>
+
+    <!-- ══ SEED PROPAGATION TRACKING PAGE ══ -->
+    <div id="propagationPage">
+        <div class="seed-page-header">
+            <h2>🌱 Seed Propagation Tracking</h2>
+            <button class="seed-add-btn" id="propAddBtn" onclick="showPropForm()" style="display:none;">+ Add Row</button>
+        </div>
+        <div class="inv-table-wrap">
+            <table class="inv-table prop-table">
+                <thead>
+                    <tr>
+                        <th>Plant Name</th><th>Date Planted</th><th>Comments</th>
+                        <th>Number<br>Sprouted</th><th>Number<br>Potted</th><th>Distribution</th>
+                        <th id="propActionsHeader" style="color:transparent;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="propTableBody"><tr><td colspan="7" class="inv-empty">Loading…</td></tr></tbody>
+            </table>
         </div>
     </div>
 
@@ -1875,6 +1918,55 @@
         </div>
     </div>
 
+    <!-- ══ GREENHOUSE Add/Edit Modal ══ -->
+    <div class="modal" id="greenhouseModal">
+        <div class="modal-content">
+            <h2 id="ghModalTitle">Add Photo</h2>
+            <label>Name / Description</label>
+            <input type="text" id="ghName" placeholder="e.g. Seed trays on the top shelf">
+            <label>Photo:</label>
+            <input type="file" id="ghImageUpload" accept="image/*" style="display:none;">
+            <div class="drop-zone" id="ghDropZone">📂 <strong>Click to browse</strong></div>
+            <div id="ghImagePreview" class="image-preview"></div>
+            <div class="modal-actions">
+                <button class="save-btn"   onclick="saveGreenhouse()">Save</button>
+                <button class="cancel-btn" onclick="closeGreenhouseModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══ SEED PROPAGATION Add/Edit Modal ══ -->
+    <div class="modal" id="propModal">
+        <div class="modal-content">
+            <h2 id="propModalTitle">Add Row</h2>
+            <label>Plant Name</label>
+            <input type="text" id="propName">
+            <label>Date Planted</label>
+            <input type="date" id="propDate">
+            <label>Comments</label>
+            <textarea id="propComments" style="min-height:80px;"></textarea>
+            <label>Number Sprouted</label>
+            <input type="number" id="propSprouted" min="0">
+            <label>Number Potted</label>
+            <input type="number" id="propPotted" min="0">
+            <label>Distribution — Number</label>
+            <input type="number" id="propDistCount" min="0">
+            <label>Distribution — Going To</label>
+            <select id="propDistTo">
+                <option value="">— Select —</option>
+                <option>Home Tour</option>
+                <option>Seed Savers</option>
+                <option>Farmers Market</option>
+                <option>Outreach</option>
+                <option>Plant Sale</option>
+            </select>
+            <div class="modal-actions">
+                <button class="save-btn"   onclick="savePropRecord()">Save</button>
+                <button class="cancel-btn" onclick="closePropModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
     <!-- ══ WHAT'S IN YOUR GARDEN? Add/Edit Modal ══ -->
     <div class="modal" id="homeGardenModal">
         <div class="modal-content">
@@ -2175,6 +2267,9 @@
             document.getElementById('seedAddBtn').style.display    = 'block';
             document.getElementById('actionsHeader').style.display = '';
             document.getElementById('gbAddBtn').style.display       = 'block';
+            document.getElementById('ghAddBtn').style.display       = 'block';
+            document.getElementById('propAddBtn').style.display     = 'block';
+            document.getElementById('propActionsHeader').style.color = '';
             document.getElementById('pjAddBtn').style.display       = 'block';
             document.getElementById('eventAddBtn').style.display    = 'block';
             document.getElementById('researchAddBtn').style.display = 'block';
@@ -2229,6 +2324,12 @@
             document.getElementById('seedGerminationPage').style.display = page === 'seedGermination' ? 'block' : 'none';
             document.getElementById('seedPacketPage').style.display = page === 'seedPacket' ? 'block' : 'none';
             document.getElementById('gardenBedsPage').style.display = page === 'gardenBeds'  ? 'block' : 'none';
+            document.getElementById('greenhousePage').style.display = page === 'greenhouse'  ? 'block' : 'none';
+            document.getElementById('propagationPage').style.display = page === 'propagation' ? 'block' : 'none';
+            document.getElementById('tabGreenhouse').classList.toggle('active',   page === 'greenhouse');
+            document.getElementById('greenhouseCaret').classList.toggle('active', page === 'propagation');
+            document.getElementById('propMenuItem').classList.toggle('active',    page === 'propagation');
+            document.getElementById('greenhouseDropdownMenu').classList.remove('show');
             document.getElementById('homeGardenPage').style.display = page === 'homeGarden'  ? 'block' : 'none';
             document.getElementById('eventsPage').style.display     = page === 'events'      ? 'block' : 'none';
             document.getElementById('researchPage').style.display   = page === 'research'    ? 'block' : 'none';
@@ -2264,6 +2365,15 @@
         document.addEventListener('click', (e) => {
             const wrap = document.getElementById('seedsDropdownWrap');
             if (wrap && !wrap.contains(e.target)) document.getElementById('gameDropdownMenu').classList.remove('show');
+        });
+
+        window.toggleGreenhouseDropdown = function(e) {
+            e.stopPropagation();
+            document.getElementById('greenhouseDropdownMenu').classList.toggle('show');
+        };
+        document.addEventListener('click', (e) => {
+            const wrap = document.getElementById('greenhouseDropdownWrap');
+            if (wrap && !wrap.contains(e.target)) document.getElementById('greenhouseDropdownMenu').classList.remove('show');
         });
 
         window.togglePhotosDropdown = function(e) {
@@ -3258,6 +3368,184 @@
             if (file) loadGbImageFile(file);
             e.target.value = '';
         });
+
+        // ══════════════════════════════════════════════════════════════
+        // GREENHOUSE PHOTOS
+        // ══════════════════════════════════════════════════════════════
+        const greenhouseCol = collection(db, 'greenhouse');
+        let greenhouse = [];
+        let editingGhId = null;
+        let currentGhImageFile = null, currentGhImageUrl = null, currentGhImagePath = null;
+
+        onSnapshot(query(greenhouseCol, orderBy('createdAt', 'desc')), (snapshot) => {
+            greenhouse = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+            renderGreenhouse();
+        }, (error) => {
+            document.getElementById('ghGrid').innerHTML = `<p class="gb-empty">Cannot load greenhouse photos: ${error.message}</p>`;
+        });
+
+        function renderGreenhouse() {
+            const wrap = document.getElementById('ghGrid');
+            if (greenhouse.length === 0) {
+                wrap.innerHTML = `<p class="gb-empty">No greenhouse photos yet. ${editingEnabled ? 'Click "+ Add Photo" to get started.' : ''}</p>`;
+                return;
+            }
+            wrap.innerHTML = greenhouse.map(b => {
+                const id = escapeHtml(b.id);
+                return `<div class="gb-card">
+                    <div class="gb-actions ${editingEnabled ? 'visible' : ''}">
+                        <button class="edit-btn"   onclick="editGreenhouse('${id}')">Edit</button>
+                        <button class="delete-btn" onclick="deleteGreenhouse('${id}')">Delete</button>
+                    </div>
+                    ${b.imageUrl
+                        ? `<img src="${escapeHtml(b.imageUrl)}" class="gb-image" alt="${escapeHtml(b.name || '')}" onclick="window.open('${escapeHtml(b.imageUrl)}','_blank')">`
+                        : `<div class="gb-no-photo">🏠 No Photo</div>`}
+                    <div class="gb-info"><p class="gb-name">${escapeHtml(b.name || '')}</p></div>
+                </div>`;
+            }).join('');
+        }
+
+        window.showGreenhouseForm = function() {
+            editingGhId = null;
+            currentGhImageFile = null; currentGhImageUrl = null; currentGhImagePath = null;
+            document.getElementById('ghModalTitle').textContent = 'Add Photo';
+            document.getElementById('ghName').value = '';
+            document.getElementById('ghImagePreview').style.backgroundImage = '';
+            document.getElementById('greenhouseModal').style.display = 'flex';
+        };
+
+        window.editGreenhouse = function(id) {
+            const b = greenhouse.find(x => x.id === id); if (!b) return;
+            editingGhId = id;
+            currentGhImageFile = null; currentGhImageUrl = b.imageUrl || null; currentGhImagePath = b.imagePath || null;
+            document.getElementById('ghModalTitle').textContent = 'Edit Photo';
+            document.getElementById('ghName').value = b.name || '';
+            document.getElementById('ghImagePreview').style.backgroundImage = b.imageUrl ? `url('${b.imageUrl}')` : '';
+            document.getElementById('greenhouseModal').style.display = 'flex';
+        };
+
+        window.closeGreenhouseModal = function() { document.getElementById('greenhouseModal').style.display = 'none'; };
+
+        window.saveGreenhouse = async function() {
+            const name = document.getElementById('ghName').value.trim();
+            if (!name) { alert("Please enter a name or description."); return; }
+            const saveBtn = document.querySelector('#greenhouseModal .save-btn');
+            saveBtn.disabled = true; saveBtn.textContent = 'Saving…';
+            try {
+                const data = { name };
+                if (currentGhImageFile) {
+                    const safeName = currentGhImageFile.name.replace(/[^a-zA-Z0-9.-]/g, '_');
+                    const newPath  = `plants/greenhouse/${Date.now()}-${safeName}`;
+                    const fileRef  = storageRef(storage, newPath);
+                    await uploadBytes(fileRef, currentGhImageFile);
+                    data.imageUrl  = await getDownloadURL(fileRef);
+                    data.imagePath = newPath;
+                    if (editingGhId && currentGhImagePath && currentGhImagePath !== newPath) {
+                        try { await deleteObject(storageRef(storage, currentGhImagePath)); } catch(e){}
+                    }
+                }
+                if (editingGhId) { await updateDoc(doc(db, 'greenhouse', editingGhId), data); }
+                else { data.createdAt = serverTimestamp(); await addDoc(greenhouseCol, data); }
+                window.closeGreenhouseModal();
+            } catch(e) { alert("Save failed: " + e.message); }
+            finally { saveBtn.disabled = false; saveBtn.textContent = 'Save'; }
+        };
+
+        window.deleteGreenhouse = async function(id) {
+            if (!confirm("Delete this photo for EVERYONE? This cannot be undone.")) return;
+            try { await deleteDoc(doc(db, 'greenhouse', id)); }
+            catch(e) { alert("Delete failed: " + e.message); }
+        };
+
+        function loadGhImageFile(file) {
+            if (!file || !file.type.startsWith('image/')) { alert("Please choose an image file."); return; }
+            if (file.size > 10 * 1024 * 1024) { alert("Image too large (max 10MB)."); return; }
+            const reader = new FileReader();
+            reader.onload = ev => { document.getElementById('ghImagePreview').style.backgroundImage = `url('${ev.target.result}')`; };
+            reader.readAsDataURL(file);
+            currentGhImageFile = file;
+        }
+
+        document.getElementById('ghDropZone').addEventListener('click', () => document.getElementById('ghImageUpload').click());
+        document.getElementById('ghImageUpload').addEventListener('change', e => {
+            const file = e.target.files[0];
+            if (file) loadGhImageFile(file);
+            e.target.value = '';
+        });
+
+        // ══════════════════════════════════════════════════════════════
+        // SEED PROPAGATION TRACKING
+        // ══════════════════════════════════════════════════════════════
+        const propCol = collection(db, 'seedPropagation');
+        let propRows = [];
+        let editingPropId = null;
+        const propFields = { plantName:'propName', datePlanted:'propDate', comments:'propComments', sprouted:'propSprouted', potted:'propPotted', distCount:'propDistCount', distTo:'propDistTo' };
+
+        onSnapshot(query(propCol, orderBy('createdAt', 'desc')), (snapshot) => {
+            propRows = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+            renderProp();
+        }, (error) => {
+            document.getElementById('propTableBody').innerHTML = `<tr><td colspan="7" class="inv-empty">Cannot load: ${error.message}</td></tr>`;
+        });
+
+        function renderProp() {
+            const tbody = document.getElementById('propTableBody');
+            if (propRows.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="inv-empty">No rows yet.</td></tr>`;
+                return;
+            }
+            const show = v => (v === undefined || v === null || v === '') ? '—' : escapeHtml(String(v));
+            const vis = editingEnabled ? 'visible' : '';
+            tbody.innerHTML = propRows.map(r => {
+                const date = r.datePlanted ? r.datePlanted.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$2/$3/$1') : '';
+                const dist = [r.distCount, r.distTo].filter(v => v !== undefined && v !== null && v !== '').join(' — ');
+                return `<tr>
+                    <td>${show(r.plantName)}</td>
+                    <td>${show(date)}</td>
+                    <td class="prop-comments">${escapeHtml(r.comments || '')}</td>
+                    <td>${show(r.sprouted)}</td>
+                    <td>${show(r.potted)}</td>
+                    <td>${show(dist)}</td>
+                    <td>
+                        <button class="inv-edit-btn ${vis}"   onclick="editPropRecord('${escapeHtml(r.id)}')">Edit</button>
+                        <button class="inv-delete-btn ${vis}" onclick="deletePropRecord('${escapeHtml(r.id)}')">Delete</button>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        function openPropModal(title, r) {
+            document.getElementById('propModalTitle').textContent = title;
+            for (const [key, id] of Object.entries(propFields)) document.getElementById(id).value = r[key] ?? '';
+            document.getElementById('propModal').style.display = 'flex';
+        }
+        window.showPropForm = function() { editingPropId = null; openPropModal('Add Row', {}); };
+        window.editPropRecord = function(id) {
+            const r = propRows.find(x => x.id === id); if (!r) return;
+            editingPropId = id;
+            openPropModal('Edit Row', r);
+        };
+        window.closePropModal = function() { document.getElementById('propModal').style.display = 'none'; };
+
+        window.savePropRecord = async function() {
+            const data = {};
+            for (const [key, id] of Object.entries(propFields)) data[key] = document.getElementById(id).value.trim();
+            if (!data.plantName) { alert("Please enter a plant name."); return; }
+            const saveBtn = document.querySelector('#propModal .save-btn');
+            saveBtn.disabled = true; saveBtn.textContent = 'Saving…';
+            try {
+                if (editingPropId) { await updateDoc(doc(db, 'seedPropagation', editingPropId), data); }
+                else { data.createdAt = serverTimestamp(); await addDoc(propCol, data); }
+                window.closePropModal();
+            } catch(e) { alert("Save failed: " + e.message); }
+            finally { saveBtn.disabled = false; saveBtn.textContent = 'Save'; }
+        };
+
+        window.deletePropRecord = async function(id) {
+            if (!confirm("Delete this row for EVERYONE? This cannot be undone.")) return;
+            try { await deleteDoc(doc(db, 'seedPropagation', id)); }
+            catch(e) { alert("Delete failed: " + e.message); }
+        };
 
         // ══════════════════════════════════════════════════════════════
         // WHAT'S IN YOUR GARDEN? — group members' home garden photos
