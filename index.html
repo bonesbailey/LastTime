@@ -1238,6 +1238,15 @@
         .mm-empty { text-align: center; padding: 3rem; color: #888; font-size: 1rem; }
 
 
+    
+        /* NEWYEAR START */
+        .ny-banner { position: relative; overflow: hidden; text-align: center; background: #14204a; color: #ffe082; border: 3px solid #ffca28; border-radius: 14px; max-width: 900px; margin: 10px auto 16px; padding: 22px 12px; }
+        .ny-banner h2 { margin: 0; color: #ffe082; font-family: Georgia, serif; font-size: clamp(1.6rem, 6vw, 2.8rem); position: relative; }
+        .ny-banner p { margin: 6px 0 0; color: #fff; position: relative; }
+        .ny-banner span { position: absolute; top: -20px; width: 8px; height: 14px; border-radius: 2px; animation: ny-fall 4s linear infinite; pointer-events: none; }
+        @keyframes ny-fall { to { transform: translateY(190px) rotate(540deg); } }
+        @media (prefers-reduced-motion: reduce) { .ny-banner span { display: none; } }
+        /* NEWYEAR END */
     </style>
 
 </head>
@@ -1250,6 +1259,25 @@
         <img src="SeedSaverLogo.jpg" alt="Seed Savers Committee" style="height:90px; width:auto; border-radius:8px;">
     </div>
 
+
+    <!-- NEWYEAR START -->
+    <div class="ny-banner" id="nyBanner">
+        <h2>🎆 Happy New Year 2027! 🥂</h2>
+        <p>Wishing everyone a year of good seeds, healthy plants and bountiful harvests. 🌱</p>
+    </div>
+    <script>
+        (function () {
+            var colors = ['#ffca28', '#ef5350', '#66bb6a', '#42a5f5', '#ffffff'];
+            for (var i = 0; i < 36; i++) {
+                var c = document.createElement('span');
+                c.style.left = (Math.random() * 100) + '%';
+                c.style.background = colors[i % colors.length];
+                c.style.animationDelay = (-Math.random() * 4) + 's';
+                document.getElementById('nyBanner').appendChild(c);
+            }
+        })();
+    </script>
+    <!-- NEWYEAR END -->
 
     <!-- Page Navigation Tabs -->
     <div class="page-nav">
