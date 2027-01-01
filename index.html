@@ -925,6 +925,13 @@
         #greenhousePage { display: none; max-width: 1400px; margin: 0 auto; }
         #propagationPage { display: none; max-width: 1100px; margin: 0 auto; }
         .prop-table { min-width: 820px; }
+        .prop-totals { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 10px 0 16px; }
+        .prop-total { background: #e8f5e9; border: 2px solid #2e7d32; border-radius: 10px; padding: 8px 16px; text-align: center; color: #1b5e20; font-weight: 700; }
+        .prop-total strong { display: block; font-size: 1.5rem; }
+        .prop-dist-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+        #propModal .prop-dist-row input { width: 90px; flex: none; margin: 0; }
+        #propModal .prop-dist-row select { flex: 1; min-width: 0; margin: 0; }
+        #propModal .prop-dist-row button, .prop-dist-add { border: 1px solid #2e7d32; background: #e8f5e9; color: #1b5e20; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
         .prop-table th { white-space: normal; line-height: 1.2; }
         .prop-table td.prop-comments { white-space: pre-wrap; word-break: break-word; text-align: left; }
 
@@ -1542,6 +1549,7 @@
             <h2>🌱 Seed Propagation Tracking</h2>
             <button class="seed-add-btn" id="propAddBtn" onclick="showPropForm()" style="display:none;">+ Add Row</button>
         </div>
+        <div class="prop-totals" id="propTotals"></div>
         <div class="inv-table-wrap">
             <table class="inv-table prop-table">
                 <thead>
@@ -1949,17 +1957,9 @@
             <input type="number" id="propSprouted" min="0">
             <label>Number Potted</label>
             <input type="number" id="propPotted" min="0">
-            <label>Distribution — Number</label>
-            <input type="number" id="propDistCount" min="0">
-            <label>Distribution — Going To</label>
-            <select id="propDistTo">
-                <option value="">— Select —</option>
-                <option>Home Tour</option>
-                <option>Seed Savers</option>
-                <option>Farmers Market</option>
-                <option>Outreach</option>
-                <option>Plant Sale</option>
-            </select>
+            <label>Distribution (number and place)</label>
+            <div id="propDistRows"></div>
+            <button type="button" class="prop-dist-add" onclick="addPropDist()">+ Add another place</button>
             <div class="modal-actions">
                 <button class="save-btn"   onclick="savePropRecord()">Save</button>
                 <button class="cancel-btn" onclick="closePropModal()">Cancel</button>
@@ -3479,7 +3479,28 @@
         const propCol = collection(db, 'seedPropagation');
         let propRows = [];
         let editingPropId = null;
-        const propFields = { plantName:'propName', datePlanted:'propDate', comments:'propComments', sprouted:'propSprouted', potted:'propPotted', distCount:'propDistCount', distTo:'propDistTo' };
+        const propFields = { plantName:'propName', datePlanted:'propDate', comments:'propComments', sprouted:'propSprouted', potted:'propPotted' };
+        const propPlaces = ['Home Tour', 'Seed Savers', 'Farmers Market', 'Outreach', 'Plant Sale'];
+        // Rows saved earlier hold one distCount/distTo pair; newer rows hold a list
+        const propDists = r => r.distributions || (r.distCount || r.distTo ? [{ count: r.distCount, to: r.distTo }] : []);
+
+        window.addPropDist = function(d = {}) {
+            const row = document.createElement('div');
+            row.className = 'prop-dist-row';
+            row.innerHTML = `<input type="number" min="0" placeholder="Number" aria-label="Number">
+                <select aria-label="Place"><option value="">— Select place —</option>${propPlaces.map(p => `<option>${p}</option>`).join('')}</select>
+                <button type="button" title="Remove this place">✕</button>`;
+            row.querySelector('input').value = d.count ?? '';
+            row.querySelector('select').value = d.to || '';
+            row.querySelector('button').onclick = () => row.remove();
+            document.getElementById('propDistRows').appendChild(row);
+        };
+
+        function renderPropTotals() {
+            const totals = Object.fromEntries(propPlaces.map(p => [p, 0]));
+            propRows.forEach(r => propDists(r).forEach(d => { if (d.to in totals) totals[d.to] += Number(d.count) || 0; }));
+            document.getElementById('propTotals').innerHTML = propPlaces.map(p => `<div class="prop-total">${p}<strong>${totals[p]}</strong></div>`).join('');
+        }
 
         onSnapshot(query(propCol, orderBy('createdAt', 'desc')), (snapshot) => {
             propRows = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -3489,6 +3510,7 @@
         });
 
         function renderProp() {
+            renderPropTotals();
             const tbody = document.getElementById('propTableBody');
             if (propRows.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="7" class="inv-empty">No rows yet.</td></tr>`;
@@ -3498,14 +3520,14 @@
             const vis = editingEnabled ? 'visible' : '';
             tbody.innerHTML = propRows.map(r => {
                 const date = r.datePlanted ? r.datePlanted.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$2/$3/$1') : '';
-                const dist = [r.distCount, r.distTo].filter(v => v !== undefined && v !== null && v !== '').join(' — ');
+                const dist = propDists(r).map(d => escapeHtml([d.count, d.to].filter(v => v !== undefined && v !== null && v !== '').join(' — '))).join('<br>') || '—';
                 return `<tr>
                     <td>${show(r.plantName)}</td>
                     <td>${show(date)}</td>
                     <td class="prop-comments">${escapeHtml(r.comments || '')}</td>
                     <td>${show(r.sprouted)}</td>
                     <td>${show(r.potted)}</td>
-                    <td>${show(dist)}</td>
+                    <td>${dist}</td>
                     <td>
                         <button class="inv-edit-btn ${vis}"   onclick="editPropRecord('${escapeHtml(r.id)}')">Edit</button>
                         <button class="inv-delete-btn ${vis}" onclick="deletePropRecord('${escapeHtml(r.id)}')">Delete</button>
@@ -3517,6 +3539,9 @@
         function openPropModal(title, r) {
             document.getElementById('propModalTitle').textContent = title;
             for (const [key, id] of Object.entries(propFields)) document.getElementById(id).value = r[key] ?? '';
+            document.getElementById('propDistRows').innerHTML = '';
+            const dists = propDists(r);
+            (dists.length ? dists : [{}]).forEach(d => window.addPropDist(d));
             document.getElementById('propModal').style.display = 'flex';
         }
         window.showPropForm = function() { editingPropId = null; openPropModal('Add Row', {}); };
@@ -3531,6 +3556,11 @@
             const data = {};
             for (const [key, id] of Object.entries(propFields)) data[key] = document.getElementById(id).value.trim();
             if (!data.plantName) { alert("Please enter a plant name."); return; }
+            data.distributions = [...document.querySelectorAll('#propDistRows .prop-dist-row')]
+                .map(row => ({ count: row.querySelector('input').value.trim(), to: row.querySelector('select').value }))
+                .filter(d => d.count || d.to);
+            if (data.distributions.some(d => !d.count || !d.to)) { alert("Each distribution needs both a number and a place."); return; }
+            data.distCount = ''; data.distTo = '';
             const saveBtn = document.querySelector('#propModal .save-btn');
             saveBtn.disabled = true; saveBtn.textContent = 'Saving…';
             try {
