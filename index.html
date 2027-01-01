@@ -1268,7 +1268,6 @@
                 <button id="invMenuItem" onclick="showPage('seeds')">🌰 Seed Inventory</button>
                 <button id="draftsMenuItem" onclick="showPage('packetDrafts')">📝 Seed Packet Drafts</button>
                 <button id="packetMenuItem" onclick="showPage('seedPacket')">📦 Seed Packet Process</button>
-                <button id="germMenuItem" onclick="showPage('seedGermination')">🌱 Seed Germination</button>
                 <button id="gameMenuItem" onclick="showPage('seedGame')">🎮 Seed Saver Game</button>
             </div>
         </div>
@@ -1278,6 +1277,7 @@
             <button class="dropdown-caret" id="greenhouseCaret" onclick="toggleGreenhouseDropdown(event)">▾</button>
             <div class="dropdown-menu" id="greenhouseDropdownMenu">
                 <button id="propMenuItem" onclick="showPage('propagation')">🌱 Seed Propagation Tracking</button>
+                <button id="germMenuItem" onclick="showPage('seedGermination')">🌱 Seed Germination</button>
             </div>
         </div>
         <button class="page-tab"        id="tabHomeGarden" onclick="showPage('homeGarden')">🏡 What's In Your<br>Garden?</button>
@@ -2329,7 +2329,7 @@
             document.getElementById('greenhousePage').style.display = page === 'greenhouse'  ? 'block' : 'none';
             document.getElementById('propagationPage').style.display = page === 'propagation' ? 'block' : 'none';
             document.getElementById('tabGreenhouse').classList.toggle('active',   page === 'greenhouse');
-            document.getElementById('greenhouseCaret').classList.toggle('active', page === 'propagation');
+            document.getElementById('greenhouseCaret').classList.toggle('active', page === 'propagation' || page === 'seedGermination');
             document.getElementById('propMenuItem').classList.toggle('active',    page === 'propagation');
             document.getElementById('greenhouseDropdownMenu').classList.remove('show');
             document.getElementById('homeGardenPage').style.display = page === 'homeGarden'  ? 'block' : 'none';
@@ -2352,7 +2352,7 @@
             document.getElementById('tabFileLibrary').classList.toggle('active', page === 'fileLibrary');
             document.getElementById('tabDates').classList.toggle('active',      page === 'dates');
             document.getElementById('tabMinutes').classList.toggle('active',    page === 'minutes');
-            document.getElementById('seedsCaret').classList.toggle('active',    page === 'seeds' || page === 'packetDrafts' || page === 'seedGame' || page === 'seedGermination' || page === 'seedPacket');
+            document.getElementById('seedsCaret').classList.toggle('active',    page === 'seeds' || page === 'packetDrafts' || page === 'seedGame' || page === 'seedPacket');
             document.getElementById('gameMenuItem').classList.toggle('active',  page === 'seedGame');
             document.getElementById('germMenuItem').classList.toggle('active',  page === 'seedGermination');
             document.getElementById('packetMenuItem').classList.toggle('active', page === 'seedPacket');
