@@ -1247,6 +1247,22 @@
         @keyframes ny-fall { to { transform: translateY(190px) rotate(540deg); } }
         @media (prefers-reduced-motion: reduce) { .ny-banner span { display: none; } }
         /* NEWYEAR END */
+        /* MENU STYLE START */
+        .page-nav { background: #1b5e20; padding: 0 6px; gap: 2px; border-radius: 10px; align-items: stretch; }
+        .page-nav .page-tab { background: transparent; color: #fff; border: none; border-bottom: 3px solid transparent; font-weight: 600; min-width: 85px; padding: 12px 8px 9px; }
+        .page-nav .page-tab:hover:not(.active), .page-nav .page-tab-dropdown:hover { background: #2e7d32; }
+        .page-nav .page-tab.active, .page-nav .page-tab-dropdown:has(.dropdown-caret.active) .page-tab { background: #2e7d32; border-bottom-color: #ffd54f; }
+        .page-nav .page-tab-dropdown .page-tab { min-width: 0; padding-right: 2px; }
+        .page-nav .dropdown-caret, .page-nav .dropdown-caret.active { width: 22px; background: transparent; color: #fff; border: none; border-bottom: 3px solid transparent; }
+        .page-nav .page-tab.active + .dropdown-caret, .page-nav .dropdown-caret.active { background: #2e7d32; border-bottom-color: #ffd54f; }
+        .page-nav .dropdown-menu { border-top: 3px solid #ffd54f; border-radius: 0 0 8px 8px; }
+        .page-nav .dropdown-menu button { font-weight: 500; padding: 12px 16px; }
+        @media (min-width: 601px) { .page-nav .dropdown-menu { min-width: 230px; } }
+        @media (hover: hover) {
+            .page-tab-dropdown:hover .dropdown-menu { display: block; }
+            .page-tab-dropdown.just-picked .dropdown-menu { display: none; }
+        }
+        /* MENU STYLE END */
     </style>
 
 </head>
@@ -1282,38 +1298,38 @@
     <!-- Page Navigation Tabs -->
     <div class="page-nav">
         <div class="page-tab-dropdown" id="photosDropdownWrap">
-            <button class="page-tab active" id="tabPhotos" onclick="showPage('photos')">🌿 Plant<br>Photos</button>
+            <button class="page-tab active" id="tabPhotos" onclick="showPage('photos')">Plant<br>Photos</button>
             <button class="dropdown-caret" id="photosCaret" onclick="togglePhotosDropdown(event)">▾</button>
             <div class="dropdown-menu" id="photosDropdownMenu">
-                <button id="photoJournalMenuItem" onclick="showPage('photoJournal')">🐞 Bugs and Insects</button>
-                <button id="photoSearchMenuItem" onclick="showPage('photoSearch')">🔍 Plant Photo Search</button>
+                <button id="photoJournalMenuItem" onclick="showPage('photoJournal')">Bugs and Insects</button>
+                <button id="photoSearchMenuItem" onclick="showPage('photoSearch')">Plant Photo Search</button>
             </div>
         </div>
         <div class="page-tab-dropdown" id="seedsDropdownWrap">
-            <button class="page-tab" id="tabSeedList" onclick="showPage('seedList')">📋 Seed<br>List</button>
+            <button class="page-tab" id="tabSeedList" onclick="showPage('seedList')">Seed<br>List</button>
             <button class="dropdown-caret" id="seedsCaret" onclick="toggleGameDropdown(event)">▾</button>
             <div class="dropdown-menu" id="gameDropdownMenu">
-                <button id="invMenuItem" onclick="showPage('seeds')">🌰 Seed Inventory</button>
-                <button id="draftsMenuItem" onclick="showPage('packetDrafts')">📝 Seed Packet Drafts</button>
-                <button id="packetMenuItem" onclick="showPage('seedPacket')">📦 Seed Packet Process</button>
-                <button id="gameMenuItem" onclick="showPage('seedGame')">🎮 Seed Saver Game</button>
+                <button id="invMenuItem" onclick="showPage('seeds')">Seed Inventory</button>
+                <button id="draftsMenuItem" onclick="showPage('packetDrafts')">Seed Packet Drafts</button>
+                <button id="packetMenuItem" onclick="showPage('seedPacket')">Seed Packet Process</button>
+                <button id="gameMenuItem" onclick="showPage('seedGame')">Seed Saver Game</button>
             </div>
         </div>
-        <button class="page-tab"        id="tabGardenBeds" onclick="showPage('gardenBeds')">🪴 Garden<br>Beds</button>
+        <button class="page-tab"        id="tabGardenBeds" onclick="showPage('gardenBeds')">Garden<br>Beds</button>
         <div class="page-tab-dropdown" id="greenhouseDropdownWrap">
-            <button class="page-tab" id="tabGreenhouse" onclick="showPage('greenhouse')">🏠<br>Greenhouse</button>
+            <button class="page-tab" id="tabGreenhouse" onclick="showPage('greenhouse')">Greenhouse</button>
             <button class="dropdown-caret" id="greenhouseCaret" onclick="toggleGreenhouseDropdown(event)">▾</button>
             <div class="dropdown-menu" id="greenhouseDropdownMenu">
-                <button id="propMenuItem" onclick="showPage('propagation')">🌱 Seed Propagation Tracking</button>
-                <button id="germMenuItem" onclick="showPage('seedGermination')">🌱 Seed Germination</button>
+                <button id="propMenuItem" onclick="showPage('propagation')">Seed Propagation Tracking</button>
+                <button id="germMenuItem" onclick="showPage('seedGermination')">Seed Germination</button>
             </div>
         </div>
-        <button class="page-tab"        id="tabHomeGarden" onclick="showPage('homeGarden')">🏡 What's In Your<br>Garden?</button>
-        <button class="page-tab"        id="tabEvents"     onclick="showPage('events')">🎉<br>Events</button>
-        <button class="page-tab"        id="tabResearch"   onclick="showPage('research')">🔬 Research and<br>Misc. Information</button>
-        <button class="page-tab"        id="tabFileLibrary" onclick="showPage('fileLibrary')">📌 Bulletin<br>Board</button>
-        <button class="page-tab"        id="tabDates"      onclick="showPage('dates')">📅 Important<br>Dates</button>
-        <button class="page-tab"        id="tabMinutes"    onclick="showPage('minutes')">📝 Meeting<br>Minutes</button>
+        <button class="page-tab"        id="tabHomeGarden" onclick="showPage('homeGarden')">What's In Your<br>Garden?</button>
+        <button class="page-tab"        id="tabEvents"     onclick="showPage('events')">Events</button>
+        <button class="page-tab"        id="tabResearch"   onclick="showPage('research')">Research and<br>Misc. Information</button>
+        <button class="page-tab"        id="tabFileLibrary" onclick="showPage('fileLibrary')">Bulletin<br>Board</button>
+        <button class="page-tab"        id="tabDates"      onclick="showPage('dates')">Important<br>Dates</button>
+        <button class="page-tab"        id="tabMinutes"    onclick="showPage('minutes')">Meeting<br>Minutes</button>
     </div>
 
     <!-- ══ PLANT PHOTOS PAGE ══ -->
@@ -2404,6 +2420,12 @@
         document.addEventListener('click', (e) => {
             const wrap = document.getElementById('greenhouseDropdownWrap');
             if (wrap && !wrap.contains(e.target)) document.getElementById('greenhouseDropdownMenu').classList.remove('show');
+        });
+
+        // Close a hover menu after an item is picked
+        document.querySelectorAll('.page-tab-dropdown').forEach((wrap) => {
+            wrap.querySelectorAll('.dropdown-menu button').forEach((b) => b.addEventListener('click', () => wrap.classList.add('just-picked')));
+            wrap.addEventListener('mouseleave', () => wrap.classList.remove('just-picked'));
         });
 
         window.togglePhotosDropdown = function(e) {
